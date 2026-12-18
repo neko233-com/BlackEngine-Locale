@@ -26,173 +26,237 @@ item.other={n} items
 
 fn Build() -> lo.Locale {
     let l = lo.LocaleNew("zh");
-    lo.LocaleAdd(l, "en", "zh");
-    lo.LocaleAdd(l, "en-US", "en");
+    l.Add("en", "zh");
+    l.Add("en-US", "en");
     return l;
 }
 
-@test
+@Test
 fn version_and_registration_rules() {
     AssertEq(lo.Version(), "1.0.0");
     let l = lo.LocaleNew("zh");
-    Assert(lo.LocaleHas(l, "zh"));
-    Assert(lo.LocaleAdd(l, "en", "zh"));
-    Assert(!lo.LocaleAdd(l, "en", "zh"));
-    Assert(!lo.LocaleAdd(l, "", "zh"));
-    Assert(!lo.LocaleAdd(l, "fr", "de"));      // 回退语言必须先注册
-    AssertEq(lo.LocaleError(l).IndexOf("fallback not registered"), 0);
-    Assert(!lo.LocaleAdd(l, "zh", "zh"));      // 不能自指
-    AssertEq(lo.LocaleCount(l), 2);
-    AssertEq(lo.LocaleCodeAt(l, 0), "zh");
-    AssertEq(lo.LocaleCodeAt(l, 9), "");
-    AssertEq(lo.LocaleDefault(l), "zh");
+    Assert(l.Has("zh"));
+    Assert(l.Add("en", "zh"));
+    Assert(!l.Add("en", "zh"));
+    Assert(!l.Add("", "zh"));
+    Assert(!l.Add("fr", "de"));      // 回退语言必须先注册
+    AssertEq(l.Error().IndexOf("fallback not registered"), 0);
+    Assert(!l.Add("zh", "zh"));      // 不能自指
+    AssertEq(l.Count(), 2);
+    AssertEq(l.CodeAt(0), "zh");
+    AssertEq(l.CodeAt(9), "");
+    AssertEq(l.DefaultCode(), "zh");
+    AssertEq(l.FallbackOf("en"), "zh");
+    AssertEq(l.FallbackOf("nope"), "");
 }
 
-@test
+@Test
 fn load_table_and_exact_hits() {
     let l = Build();
-    let r = lo.LocaleLoad(l, "zh", ZH);
+    let r = l.Load("zh", ZH);
     Assert(r.ok);
     AssertEq(r.count, 10);
-    AssertEq(lo.LocaleKeyCount(l, "zh"), 10);
-    AssertEq(lo.LocaleGet(l, "zh", "menu.start"), "开始游戏");
-    let hit = lo.LocaleLookup(l, "zh", "menu.load");
+    AssertEq(l.KeyCount("zh"), 10);
+    AssertEq(l.Get("zh", "menu.start"), "开始游戏");
+    let hit = l.Lookup("zh", "menu.load");
     Assert(hit.ok);
     Assert(!hit.fallback);
     AssertEq(hit.code, "zh");
-    AssertEq(lo.LocaleMissingCount(l), 0);
+    AssertEq(l.MissingCount(), 0);
 }
 
-@test
+@Test
 fn fallback_chain_walks_up_and_flags() {
     let l = Build();
-    lo.LocaleLoad(l, "zh", ZH);
-    lo.LocaleLoad(l, "en", EN);
+    l.Load("zh", ZH);
+    l.Load("en", EN);
 
     // en-US 没有表 -> en -> zh
-    let start = lo.LocaleLookup(l, "en-US", "menu.start");
+    let start = l.Lookup("en-US", "menu.start");
     Assert(start.ok);
     Assert(start.fallback);
     AssertEq(start.code, "en");
     AssertEq(start.text, "Start");
 
     // en 缺 menu.quit -> 落到 zh
-    let quit = lo.LocaleLookup(l, "en-US", "menu.quit");
+    let quit = l.Lookup("en-US", "menu.quit");
     Assert(quit.ok);
     AssertEq(quit.code, "zh");
     AssertEq(quit.text, "退出");
 }
 
-@test
+@Test
 fn missing_key_is_visible_and_counted() {
     let l = Build();
-    lo.LocaleLoad(l, "zh", ZH);
-    let hit = lo.LocaleLookup(l, "zh", "nope.key");
+    l.Load("zh", ZH);
+    let hit = l.Lookup("zh", "nope.key");
     Assert(!hit.ok);
     AssertEq(hit.text, "!nope.key");
-    AssertEq(lo.LocaleMissingCount(l), 1);
-    lo.LocaleResetMissing(l);
-    AssertEq(lo.LocaleMissingCount(l), 0);
+    AssertEq(l.MissingCount(), 1);
+    l.ResetMissing();
+    AssertEq(l.MissingCount(), 0);
 }
 
-@test
+@Test
 fn placeholders_substitute_and_stay_when_absent() {
     let l = Build();
-    lo.LocaleLoad(l, "zh", ZH);
+    l.Load("zh", ZH);
     let a = lo.ArgsNew();
-    lo.ArgsSetInt(a, "n", 1200);
-    AssertEq(lo.LocaleFormat(l, "zh", "hud.gold", a), "金币：1200");
-    AssertEq(lo.LocaleFormat(l, "zh", "hud.kill", a), "击败 1200 名对手");
+    a.SetInt("n", 1200);
+    AssertEq(l.Format("zh", "hud.gold", a), "金币：1200");
+    AssertEq(l.Format("zh", "hud.kill", a), "击败 1200 名对手");
+    Assert(a.Has("n"));
+    AssertEq(a.Get("n"), "1200");
+    AssertEq(a.Count(), 1);
 
     let b = lo.ArgsNew();
-    lo.ArgsSetInt(b, "cur", 30);
-    lo.ArgsSetInt(b, "max", 100);
-    AssertEq(lo.LocaleFormat(l, "zh", "hud.hp", b), "生命 30/100");
+    b.SetInt("cur", 30);
+    b.SetInt("max", 100);
+    AssertEq(l.Format("zh", "hud.hp", b), "生命 30/100");
 
     let none = lo.ArgsNew();
-    AssertEq(lo.LocaleFormat(l, "zh", "hud.gold", none), r##"金币：{n}"##);
-    AssertEq(lo.ArgsCount(none), 0);
+    AssertEq(l.Format("zh", "hud.gold", none), r##"金币：{n}"##);
+    AssertEq(none.Count(), 0);
     AssertEq(lo.FormatText("纯文本", none), "纯文本");
+
+    b.Clear();
+    AssertEq(b.Count(), 0);
 }
 
-@test
+@Test
 fn plurals_pick_zero_one_other_with_fallback() {
     let l = Build();
-    lo.LocaleLoad(l, "zh", ZH);
-    lo.LocaleLoad(l, "en", EN);
+    l.Load("zh", ZH);
+    l.Load("en", EN);
     let a = lo.ArgsNew();
     AssertEq(lo.PluralSuffix(0), ".zero");
     AssertEq(lo.PluralSuffix(1), ".one");
     AssertEq(lo.PluralSuffix(7), ".other");
 
-    AssertEq(lo.LocalePlural(l, "zh", "item", 0, a), "没有物品");
-    AssertEq(lo.LocalePlural(l, "zh", "item", 1, a), "一件物品");
-    AssertEq(lo.LocalePlural(l, "zh", "item", 5, a), "5 件物品");
+    AssertEq(l.Plural("zh", "item", 0, a), "没有物品");
+    AssertEq(l.Plural("zh", "item", 1, a), "一件物品");
+    AssertEq(l.Plural("zh", "item", 5, a), "5 件物品");
 
     // en 没有 .zero -> 落到 .other
-    AssertEq(lo.LocalePlural(l, "en", "item", 0, a), "0 items");
-    AssertEq(lo.LocalePlural(l, "en", "item", 1, a), "1 item");
+    AssertEq(l.Plural("en", "item", 0, a), "0 items");
+    AssertEq(l.Plural("en", "item", 1, a), "1 item");
+    AssertEq(a.Get("n"), "1");
 }
 
-@test
+@Test
 fn escapes_roundtrip_in_tables() {
     let l = Build();
-    lo.LocaleLoad(l, "zh", ZH);
-    AssertEq(lo.LocaleGet(l, "zh", "hint.newline"), "第一行\n第二行");
-    let dumped = lo.LocaleEncode(l, "zh");
+    l.Load("zh", ZH);
+    AssertEq(l.Get("zh", "hint.newline"), "第一行\n第二行");
+    let dumped = l.Encode("zh");
     Assert(dumped.IndexOf("hint.newline=第一行\\n第二行") >= 0);
-    let keys = lo.LocaleKeys(l, "zh");
+    let keys = l.Keys("zh");
     AssertEq(keys.Get(0), "hint.newline");     // 字节序：h < i < m
-    AssertEq(lo.LocaleEncode(l, "nope"), "");
+    AssertEq(l.Encode("nope"), "");
+    AssertEq(lo.Unescape("a\\nb\\\\c").text, "a\nb\\c");
+    Assert(!lo.Unescape("a\\q").ok);
+    Assert(!lo.Unescape("a\\").ok);
+    AssertEq(lo.Escape("a\nb\\c"), "a\\nb\\\\c");
 }
 
-@test
+@Test
 fn coverage_and_missing_report() {
     let l = Build();
-    lo.LocaleLoad(l, "zh", ZH);
-    lo.LocaleLoad(l, "en", EN);
-    let cov = lo.LocaleCoverage(l, "en");
+    l.Load("zh", ZH);
+    l.Load("en", EN);
+    let cov = l.Coverage("en");
     AssertEq(cov.total, 10);
     AssertEq(cov.own, 5);
     AssertEq(cov.resolved, 10);                // 缺的 5 条靠 zh 兜住
-    let text = lo.CoverageText(cov);
+    let text = cov.Text();
     Assert(text.IndexOf("en: 10/10 (100%), own 5") == 0);
-    AssertEq(lo.LocaleMissingKeys(l, "en").Len(), 0);
+    AssertEq(l.MissingKeys("en").Len(), 0);
 
     // 没有回退的语言：一条都解析不了
-    Assert(lo.LocaleAdd(l, "ja", ""));
-    let ja = lo.LocaleCoverage(l, "ja");
+    Assert(l.Add("ja", ""));
+    let ja = l.Coverage("ja");
     AssertEq(ja.own, 0);
     AssertEq(ja.resolved, 0);
-    AssertEq(lo.LocaleMissingKeys(l, "ja").Len(), 10);
-    AssertEq(lo.LocaleMissingCount(l), 0);     // 探针不污染计数
+    AssertEq(l.MissingKeys("ja").Len(), 10);
+    AssertEq(l.MissingCount(), 0);     // 探针不污染计数
 }
 
-@test
+@Test
 fn load_reports_bad_lines() {
     let l = Build();
-    let r = lo.LocaleLoad(l, "zh", "noequals\n");
+    let r = l.Load("zh", "noequals\n");
     Assert(!r.ok);
     Assert(r.error.IndexOf("missing '='") > 0);
-    let r2 = lo.LocaleLoad(l, "zh", "k=a\\q\n");
+    let r2 = l.Load("zh", "k=a\\q\n");
     Assert(!r2.ok);
     Assert(r2.error.IndexOf("bad escape") > 0);
-    let r3 = lo.LocaleLoad(l, "xx", "k=v\n");
+    let r3 = l.Load("xx", "k=v\n");
     Assert(!r3.ok);
-    AssertEq(lo.LocaleError(l).IndexOf("unknown locale"), 0);
-    let r4 = lo.LocaleLoad(l, "zh", "# 只有注释\n\n");
+    AssertEq(l.Error().IndexOf("unknown locale"), 0);
+    let r4 = l.Load("zh", "# 只有注释\n\n");
     Assert(r4.ok);
     AssertEq(r4.count, 0);
 }
 
-@test
-fn set_rejects_empty_key_and_unknown_locale() {
+@Test
+fn set_unset_rejects_empty_key_and_unknown_locale() {
     let l = Build();
-    Assert(!lo.LocaleSet(l, "zh", "", "x"));
-    Assert(!lo.LocaleSet(l, "de", "k", "x"));
-    Assert(lo.LocaleSet(l, "zh", "k", "v"));
-    Assert(lo.LocaleHasKey(l, "zh", "k"));
-    Assert(!lo.LocaleHasKey(l, "en", "k"));
-    AssertEq(lo.LocaleKeyCount(l, "de"), 0);
-    AssertEq(lo.LocaleKeys(l, "de").Len(), 0);
+    Assert(!l.Set("zh", "", "x"));
+    Assert(!l.Set("de", "k", "x"));
+    Assert(l.Set("zh", "k", "v"));
+    Assert(l.HasKey("zh", "k"));
+    Assert(!l.HasKey("en", "k"));
+    AssertEq(l.KeyCount("de"), 0);
+    AssertEq(l.Keys("de").Len(), 0);
+    Assert(l.Unset("zh", "k"));
+    Assert(!l.Unset("zh", "k"));
+    Assert(!l.Unset("de", "k"));
+    Assert(!l.HasKey("zh", "k"));
+}
+
+@Test
+fn lexicographic_helper_is_byte_order() {
+    Assert(lo.StrLess("a", "b"));
+    Assert(!lo.StrLess("b", "a"));
+    Assert(!lo.StrLess("a", "a"));
+    Assert(lo.StrLess("A", "a"));
+}
+@Test
+fn load_is_transactional_and_explicit_plural_form_works() {
+    let l = Build();
+    l.Load("zh", ZH);
+    l.Load("en", EN);
+    AssertEq(l.KeyCount("zh"), 10);
+    let bad = l.Load("zh", "a.new=新词\nbroken-line\nb.new=坏\n");
+    Assert(!bad.ok);
+    AssertEq(l.KeyCount("zh"), 10);           // 整批不落地
+    Assert(!l.HasKey("zh", "a.new"));
+
+    let a = lo.ArgsNew();
+    Assert(l.Add("ru", "zh"));
+    Assert(l.Set("ru", "item.one", "1 предмет"));
+    Assert(l.Set("ru", "item.few", r##"{n} предмета"##));
+    Assert(l.Set("ru", "item.many", r##"{n} предметов"##));
+    Assert(l.Set("ru", "item.other", r##"{n} предмета"##));
+    AssertEq(l.PluralForm("ru", "item", 3, "few", a), "3 предмета");
+    AssertEq(l.PluralForm("ru", "item", 5, "many", a), "5 предметов");
+    AssertEq(l.PluralForm("ru", "item", 9, "zero", a), "9 предмета");   // 缺 zero → .other
+    AssertEq(l.PluralForm("zh", "item", 2, "few", a), "2 件物品");       // 缺 few → .other
+    AssertEq(a.Get("n"), "2");
+}
+
+@Test
+fn clear_and_all_keys_union() {
+    let l = Build();
+    l.Load("zh", ZH);
+    l.Load("en", EN);
+    let all = l.AllKeys();
+    AssertEq(all.Len(), 10);
+    AssertEq(all.Get(0), "hint.newline");
+    AssertEq(l.KeyCount("en"), 5);
+    AssertEq(l.Clear("en"), 5);
+    AssertEq(l.KeyCount("en"), 0);
+    AssertEq(l.Clear("en"), 0);
+    AssertEq(l.Clear("nope"), -1);
+    AssertEq(l.AllKeys().Len(), 10);
 }

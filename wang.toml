@@ -1,4 +1,4 @@
 [package]
-name = "locale"
+name = "blackengine-locale"
 version = "1.0.0"
 entry = "src/Locale.wang"
