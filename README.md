@@ -10,7 +10,7 @@ item.other={n} 件物品
 ```
 
 ```wang
-import "Locale233.wang" as lo;
+import "Locale.wang" as lo;
 
 let l = lo.LocaleNew("zh");
 lo.LocaleAdd(l, "en", "zh");
@@ -30,7 +30,7 @@ git clone https://github.com/neko233-com/BlackEngine-Locale233.git
 ```
 
 ```wang
-import "../BlackEngine-Locale233/src/Locale233.wang" as lo;
+import "../BlackEngine-Locale233/src/Locale.wang" as lo;
 ```
 
 ## 能力
@@ -45,7 +45,7 @@ import "../BlackEngine-Locale233/src/Locale233.wang" as lo;
 | 覆盖率 | `LocaleCoverage` / `CoverageText` / `LocaleMissingKeys`，CI 里直接断言漏翻 |
 | 确定性导出 | `LocaleEncode` 按键字节序输出，可直接 diff / 进 git |
 
-完整 API 与语义见 [`docs/Locale233.md`](docs/Locale233.md)。
+完整 API 与语义见 [`docs/Locale.md`](docs/Locale.md)。
 
 ## 边界
 
@@ -55,7 +55,7 @@ import "../BlackEngine-Locale233/src/Locale233.wang" as lo;
 
 ```powershell
 $wang = "..\BlackEngine\build\toolchain\wang.exe"
-& $wang check src\Locale233.wang
+& $wang check src\Locale.wang
 & $wang test tests -j 1              # 10 passed
 & $wang run examples\Demo.wang
 ```

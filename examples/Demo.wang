@@ -1,6 +1,6 @@
 // 最小演示：中英日三语、回退链、占位符、复数、覆盖率。
 // 验证路径：wang run examples\Demo.wang   /   wang test tests -j 1
-import "../src/Locale233.wang" as lo;
+import "../src/Locale.wang" as lo;
 
 let ZH = r##"menu.start=开始游戏
 menu.quit=退出

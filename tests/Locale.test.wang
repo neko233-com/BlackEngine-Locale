@@ -1,5 +1,5 @@
-// Locale233 单元测试：注册/回退、表加载、占位符、复数、覆盖率、确定性导出。
-import "../src/Locale233.wang" as lo;
+// Locale 单元测试：注册/回退、表加载、占位符、复数、覆盖率、确定性导出。
+import "../src/Locale.wang" as lo;
 
 @version("1")
 

@@ -1,6 +1,6 @@
-# Locale233 参考
+# Locale 参考
 
-`blackengine-locale233` 1.0.0 · 单入口 `src/Locale233.wang` · 纯 Wang，无外部依赖。
+`blackengine-locale233` 1.0.0 · 单入口 `src/Locale.wang` · 纯 Wang，无外部依赖。
 
 三件事：**回退链**（缺词自动往上找）、**占位符 + 复数**（译文不需要碰代码）、**覆盖率报告**（哪条还没翻译，CI 里直接断言）。
 
@@ -96,7 +96,7 @@ lo.LocaleMissingKeys(l, "en");   // 回退后仍然缺的键
 
 ```powershell
 $wang = "..\BlackEngine\build\toolchain\wang.exe"
-& $wang check src\Locale233.wang
+& $wang check src\Locale.wang
 & $wang test tests -j 1          # 10 passed
 & $wang run examples\Demo.wang
 ```
