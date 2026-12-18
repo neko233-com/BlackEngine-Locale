@@ -1,0 +1,4 @@
+[package]
+name = "locale233"
+version = "1.0.0"
+entry = "src/Locale233.wang"

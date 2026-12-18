@@ -1,0 +1,52 @@
+// 最小演示：中英日三语、回退链、占位符、复数、覆盖率。
+// 验证路径：wang run examples\Demo.wang   /   wang test tests -j 1
+import "../src/Locale233.wang" as lo;
+
+let ZH = r##"menu.start=开始游戏
+menu.quit=退出
+hud.gold=金币：{n}
+item.zero=没有物品
+item.one=一件物品
+item.other={n} 件物品
+"##;
+
+let EN = r##"menu.start=Start Game
+hud.gold=Gold: {n}
+item.one=1 item
+item.other={n} items
+"##;
+
+fn main() -> int64 {
+    let l = lo.LocaleNew("zh");
+    lo.LocaleAdd(l, "en", "zh");
+    lo.LocaleAdd(l, "ja", "");
+    lo.LocaleLoad(l, "zh", ZH);
+    lo.LocaleLoad(l, "en", EN);
+    Io.Println("langs: " + ToString(lo.LocaleCount(l)));
+
+    let a = lo.ArgsNew();
+    lo.ArgsSetInt(a, "n", 1200);
+    Io.Println("zh menu.start = " + lo.LocaleGet(l, "zh", "menu.start"));
+    Io.Println("en menu.start = " + lo.LocaleGet(l, "en", "menu.start"));
+    Io.Println("en menu.quit  = " + lo.LocaleGet(l, "en", "menu.quit") + "  (回退到 zh)");
+
+    Io.Println("zh gold = " + lo.LocaleFormat(l, "zh", "hud.gold", a));
+    Io.Println("en gold = " + lo.LocaleFormat(l, "en", "hud.gold", a));
+
+    var n: int64 = 0;
+    while (n <= 3) {
+        Io.Println("  zh n=" + ToString(n) + " -> " + lo.LocalePlural(l, "zh", "item", n, a)
+            + " | en -> " + lo.LocalePlural(l, "en", "item", n, a));
+        n += 1;
+    }
+
+    Io.Println(lo.CoverageText(lo.LocaleCoverage(l, "en")));
+    Io.Println(lo.CoverageText(lo.LocaleCoverage(l, "ja")));
+    let miss = lo.LocaleMissingKeys(l, "ja");
+    Io.Println("ja missing: " + ToString(miss.Len()) + " first: " + miss.Get(0));
+    Io.Println("hit missing counter: " + ToString(lo.LocaleMissingCount(l)));
+
+    Io.Println("--- en 导出（确定性）---");
+    Io.Println(lo.LocaleEncode(l, "en"));
+    return 0;
+}
